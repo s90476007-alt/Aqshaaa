@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ақша есебі</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ақша есебі">
+<meta name="claude:search" content="Ақша есебі: түскен ақшаны, қарыздарды және төлеу мерзімдерін жазып отыратын қосымша. Жазба қосуға, мерзімін көруге, төленді деп белгілеуге болады. Money and debt tracker.">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#14302b;--mute:#5a6f6a;--line:#cfdcd8;--in:#0f7a52;--out:#b3432b;--btn:#14302b;--btnt:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c19;--card:#172824;--ink:#e6f0ed;--mute:#97aea8;--line:#2c433d;--in:#4cc494;--out:#f08a70;--btn:#e6f0ed;--btnt:#0f1c19;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1c19;--card:#172824;--ink:#e6f0ed;--mute:#97aea8;--line:#2c433d;--in:#4cc494;--out:#f08a70;--btn:#e6f0ed;--btnt:#0f1c19;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 12px}
+.sum{background:#123f37;color:#fff;border-radius:20px;padding:10px 18px;border-bottom:6px solid #e8b23a}
+.sum b{color:#fff;font-size:1.25rem}
+.sum div{display:flex;justify-content:space-between;padding:8px 0;gap:8px}
+.sum div+div{border-top:1px solid #ffffff33}
+h1::before{content:"₸";display:inline-block;width:1.5em;line-height:1.5em;text-align:center;margin-right:8px;border-radius:50%;background:#e8b23a;color:#14302b}
+a.call{display:inline-block;padding:6px 12px;border-radius:8px;background:#0f7a52;color:#fff;text-decoration:none;font-size:.9rem}
+li.owed{border-left:5px solid var(--in)}li.owe{border-left:5px solid var(--out)}li.got,li.paid{border-left:5px solid #e8b23a}
+.acts{flex-wrap:wrap}.talk{display:grid;gap:6px;margin-top:8px}
+b{font-variant-numeric:tabular-nums}
+.in{color:var(--in)}.out{color:var(--out)}
+form{display:grid;gap:8px;margin:16px 0}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-width:0}
+button{cursor:pointer}
+.main{background:var(--btn);color:var(--btnt);font-weight:600}
+label{font-size:.85rem;color:var(--mute)}
+ul{list-style:none;padding:0;margin:8px 0}
+li{background:var(--card);border-radius:16px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:8px}
+small{color:var(--mute)}
+.late{color:var(--out);font-weight:600}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts button{width:auto;padding:6px 12px;font-size:.9rem}
+textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+#q{margin-bottom:8px}[hidden]{display:none!important}
+/* new look */
+:root{--bg:#f1f0fa;--card:#fff;--ink:#1f1b45;--mute:#625e85;--line:#d9d6ee;--btn:#4b3fbf;--btnt:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121026;--card:#1e1b38;--ink:#eceaff;--mute:#a9a5cc;--line:#38335f;--btn:#8d82f5;--btnt:#121026}}
+:root[data-theme=dark]{--bg:#121026;--card:#1e1b38;--ink:#eceaff;--mute:#a9a5cc;--line:#38335f;--btn:#8d82f5;--btnt:#121026}
+main{padding-bottom:90px}
+.sum{background:linear-gradient(135deg,#4b3fbf,#7a35a8);border:0;border-radius:24px}
+h1::before{background:#4b3fbf;color:#fff;border-radius:12px}
+input,select,button,textarea{border-radius:14px}
+li{border-radius:20px}
+a.call{border-radius:14px}
+details{background:var(--card);border-radius:16px;padding:12px;margin:12px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;max-width:560px;margin:auto;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+nav button[aria-current]{background:var(--btn);color:var(--btnt);font-weight:600}
+#chat li{white-space:pre-wrap}#chat li.me{background:var(--btn);color:var(--btnt);margin-left:15%}
+</style>
+</head>
+<body>
+<main>
+<h1>Ақша есебі</h1>
+<p id="msg" role="status"><small>Жүктелуде…</small></p>
+<section id="t-home">
+<button type="button" id="xls" hidden>Excel-ге жүктеу</button>
+<div class="sum">
+<div>Қолға түскені <b class="in" id="sGot">0 ₸</b></div>
+<div>Маған берулері керек <b class="in" id="sOwed">0 ₸</b></div>
+<div>Мен беруім керек <b class="out" id="sOwe">0 ₸</b></div>
+</div>
+<div class="sum" style="margin-top:8px"><div><label for="month" style="color:#fff">Ай</label><input id="month" type="month" style="width:auto"></div><div>Осы айда түсті <b id="mIn">0 ₸</b></div><div>Осы айда бердім <b id="mOut">0 ₸</b></div></div>
+<details><summary>Апталық есеп: <b id="wSum">0 ₸</b></summary><ul id="week"></ul></details>
+<ul id="rem" aria-label="Еске салу"></ul>
+</section>
+<section id="t-list" hidden>
+<input id="q" type="search" placeholder="Іздеу: аты немесе телефоны" aria-label="Іздеу">
+<select id="filter" aria-label="Сүзгі">
+<option value="all">Барлық жазба</option>
+<option value="owed">Маған берулері керек</option>
+<option value="owe">Мен беруім керек</option>
+<option value="got">Түскен ақша</option>
+<option value="paid">Мен берген ақша</option>
+<option value="monthly">Ай сайын төлейтіндер</option>
+<option value="call">Бүгін хабарласу керек</option>
+<option value="lawyer">Заңгерлер тізімі</option>
+</select>
+<ul id="list"></ul>
+</section>
+<section id="t-add" hidden>
+<form id="f">
+<select id="type" aria-label="Түрі">
+<option value="owed">Маған беруі керек</option>
+<option value="got">Ақша түсті</option>
+<option value="owe">Мен беруім керек</option>
+<option value="lawyer">Заңгер (юрист)</option>
+</select>
+<input id="name" placeholder="Кім? (аты)" required maxlength="80" aria-label="Аты">
+<input id="phone" type="tel" placeholder="Телефоны (қоңырау үшін)" maxlength="20" aria-label="Телефон">
+<input id="amount" type="number" inputmode="decimal" min="1" step="any" placeholder="Сома, ₸" required aria-label="Сома">
+<label for="date">Күні немесе төлеу мерзімі</label>
+<input id="date" type="date">
+<label id="mrow"><input id="monthly" type="checkbox" style="width:auto"> Ай сайын төленеді</label>
+<input id="note" placeholder="Ескертпе (не үшін)" maxlength="200" aria-label="Ескертпе">
+<button class="main" id="add" disabled>Қосу</button>
+<button type="button" id="cancel" hidden>Түзетуден бас тарту</button>
+</form>
+</section>
+<nav><button type="button" data-t="home" aria-current="page">Басты</button><button type="button" data-t="list">Жазбалар</button><button type="button" data-t="add">+ Қосу</button></nav>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='aqsha';
+let items=[], col=null;
+const money=n=>n.toLocaleString('ru-RU')+' ₸';
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const dmy=d=>d?d.split('-').reverse().join('.'):'мерзімі жоқ';
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+const isIn=i=>i.type==='owed'||i.type==='got', isOut=i=>i.type==='owe'||i.type==='paid';
+const paysOf=i=>i.pays||(i.type==='got'||i.type==='paid'?[{d:i.date,s:i.amount}]:[]);
+const paidSum=i=>paysOf(i).reduce((a,p)=>a+p.s,0);
+const rest=i=>Math.max(0,Math.round((i.amount-paidSum(i))*100)/100);
+const settle=(i,pays)=>({...i,pays,type:pays.reduce((a,p)=>a+p.s,0)>=i.amount-0.001?(isIn(i)?'got':'paid'):(isIn(i)?'owed':'owe')});
+const digits=p=>(p||'').replace(/\D/g,'');
+let editId=null,dl=null;
+function tab(t){for(const b of document.querySelectorAll('nav button')){const on=b.dataset.t===t;$('t-'+b.dataset.t).hidden=!on;if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}scrollTo(0,0)}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>tab(b.dataset.t);
+const who=i=>i.name.trim().toLowerCase();
+const broken=name=>items.filter(i=>i.type!=='lawyer'&&isIn(i)&&who(i)===name).reduce((n,i)=>n+(i.calls||[]).filter(c=>c.p&&c.p<today()&&!paysOf(i).some(p=>p.d>=c.d&&p.d<=c.p)).length,0);
+function weekly(){
+  const now=new Date(today()+'T00:00:00Z'),day=(now.getUTCDay()+6)%7;
+  const iso=n=>new Date(now.getTime()+n*864e5).toISOString().slice(0,10),from=iso(-day),to=iso(6-day),sums={};
+  let all=0;
+  for(const i of items){
+    if(i.type!=='owed')continue;
+    const promise=(i.calls||[]).filter(c=>c.p).at(-1)?.p;
+    const d=promise&&promise>=today()?promise:i.date;
+    if(!d||d<from||d>to)continue;
+    sums[i.name]=(sums[i.name]||0)+rest(i);all+=rest(i);
+  }
+  $('wSum').textContent=money(all);
+  const box=$('week');box.textContent='';
+  box.append(el('li',dmy(from)+' - '+dmy(to)+(all?'':': күтілетін төлем жоқ')));
+  for(const [n,s] of Object.entries(sums))box.append(el('li',n+': '+money(s)));
+}
+function reminders(){
+  const box=$('rem');box.textContent='';
+  for(const i of items){
+    if(i.type!=='owed'&&i.type!=='owe')continue;
+    const why=[];
+    if(i.date&&i.date<=today())why.push(i.date<today()?'мерзімі өтті':'мерзімі бүгін');
+    if(i.next&&i.next<=today())why.push('қоңырау шалу керек');
+    if(!why.length)continue;
+    const li=el('li','',i.type);
+    li.append(el('b',i.name+': '+money(rest(i))),el('div',(i.type==='owe'?'Сіз беруіңіз керек, ':'')+why.join(', '),'late'));
+    btn(li,'Ашу',()=>{$('q').value=i.name;$('filter').value='all';render();tab('list')});
+    box.append(li);
+  }
+}
+async function calendar(i){
+  const day=(i.next&&i.next>=today()?i.next:i.date&&i.date>=today()?i.date:today()).replace(/-/g,'');
+  const esc=t=>t.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' ');
+  const text=esc((i.type==='owe'?'Ақша беру: ':'Ақша сұрау: ')+i.name+', '+money(rest(i)));
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//aqsha//kk','BEGIN:VEVENT','UID:'+i.id+'-'+day+'@aqsha','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+day+'T100000','DURATION:PT30M','SUMMARY:'+text,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+text,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  try{await dl.save({filename:'eske-salu-'+day+'.ics',data:ics})}
+  catch(e){if(e.code!=='declined')$('msg').textContent='Күнтізбе файлы сақталмады. Қосымшаны браузерде ашып көріңіз.'}
+}
+function btn(box,text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;box.append(b);return b}
+function panel(li){li.querySelector('.talk')?.remove();const b=el('div','','talk');li.append(b);return b}
+function field(box,type,label,value){const x=el('input','');x.type=type;x.value=value??'';x.placeholder=label;x.setAttribute('aria-label',label);box.append(x);return x}
+function payForm(li,i){
+  const b=panel(li),sum=field(b,'number','Қанша берілді, ₸',rest(i)),d=field(b,'date','Күні',today());
+  btn(b,'Сақтау',()=>{const v=Number(sum.value);if(!(v>0)||v>rest(i)){$('msg').textContent='Сома 0-ден үлкен, қалдықтан аспауы керек.';sum.focus();return}$('msg').textContent='';save(settle(i,[...paysOf(i),{d:d.value||today(),s:v}]))},'main');
+}
+function talkForm(li,i){
+  const b=panel(li),said=field(b,'text','Не деді?');b.append(el('small','Келесі қоңырау күні'));const next=field(b,'date','Келесі қоңырау күні');b.append(el('small','Ақшаны қашан беремін деді? (уәде)'));const pr=field(b,'date','Уәде күні');
+  btn(b,'Сақтау',()=>{const t=said.value.trim()||'сөйлестім';save({...i,calls:[...(i.calls||[]),{d:today(),t,p:pr.value}],said:t,called:today(),next:next.value})},'main');
+}
+function message(li,i){
+  const b=panel(li),t=el('textarea','');t.rows=4;t.setAttribute('aria-label','Хабарлама');
+  t.value='Сәлеметсіз бе, '+i.name+'! '+money(rest(i))+' қарызыңыз бар'+(i.date?', төлеу мерзімі '+dmy(i.date):'')+'. Қашан бере аласыз? Рақмет.';
+  b.append(t);
+  btn(b,'Көшіру',async e=>{try{await navigator.clipboard.writeText(t.value);e.target.textContent='Көшірілді'}catch(x){t.select();e.target.textContent='Мәтін белгіленді, қолмен көшіріңіз'}});
+  let n=digits(i.phone);if(n.length===11&&n[0]==='8')n='7'+n.slice(1);
+  if(n){const a=el('a','WhatsApp ашу','call');a.target='_blank';a.rel='noopener';const set=()=>a.href='https://wa.me/'+n+'?text='+encodeURIComponent(t.value);set();t.oninput=set;b.append(a)}
+}
+function edit(i){
+  editId=i.id;$('type').value=i.type==='got'&&i.pays?'owed':i.type==='paid'?'owe':i.type;$('type').disabled=true;$('type').onchange();
+  $('name').value=i.name;$('phone').value=i.phone||'';$('amount').value=i.amount||'';$('date').value=i.date||'';$('note').value=i.note||'';$('monthly').checked=!!i.monthly;
+  $('add').textContent='Өзгерісті сақтау';$('cancel').hidden=false;tab('add');$('name').focus();
+}
+function stopEdit(){editId=null;const t=$('type').value;$('f').reset();$('type').disabled=false;$('type').value=t;$('add').textContent='Қосу';$('cancel').hidden=true}
+function nextMonth(date,day){
+  const [y,m]=date.split('-').map(Number),last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  return new Date(Date.UTC(y,m,Math.min(day,last))).toISOString().slice(0,10);
+}
+let spawning=false;
+async function spawn(){
+  if(spawning)return;spawning=true;
+  const limit=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+  for(let n=0;n<60;n++){
+    const i=items.find(x=>x.monthly&&!x.spawned&&x.date&&nextMonth(x.date,x.day||+x.date.slice(8))<=limit);
+    if(!i)break;
+    const day=i.day||+i.date.slice(8),date=nextMonth(i.date,day),series=i.series||i.id,id=series+'-'+date;
+    if(!items.some(x=>x.id===id)&&!await save({id,series,day,date,monthly:true,type:isOut(i)?'owe':'owed',name:i.name,phone:i.phone||'',amount:i.amount,note:i.note||''}))break;
+    if(!await save({...items.find(x=>x.id===i.id),spawned:true}))break;
+  }
+  spawning=false;
+}
+function render(){
+  reminders();
+  weekly();
+  const total=(list,f)=>money(list.reduce((a,i)=>a+f(i),0));
+  $('sGot').textContent=total(items.filter(isIn),paidSum);
+  $('sOwed').textContent=total(items.filter(i=>i.type==='owed'),rest);
+  $('sOwe').textContent=total(items.filter(i=>i.type==='owe'),rest);
+  const m=$('month').value,inMonth=i=>paysOf(i).filter(p=>(p.d||'').startsWith(m)).reduce((a,p)=>a+p.s,0);
+  $('mIn').textContent=total(items.filter(isIn),inMonth);$('mOut').textContent=total(items.filter(isOut),inMonth);
+  const f=$('filter').value,q=$('q').value.trim().toLowerCase(),qd=digits(q),list=$('list');list.textContent='';
+  const due=i=>i.type==='owed'&&(i.next||i.date)&&(i.next||i.date)<=today();
+  const shown=items.filter(i=>(f==='all'?(i.type!=='lawyer'||q):f==='call'?due(i):f==='monthly'?i.monthly&&!i.spawned:i.type===f)&&(!q||i.name.toLowerCase().includes(q)||(qd&&digits(i.phone).includes(qd))))
+    .sort((a,b)=>['got','paid'].includes(a.type)-['got','paid'].includes(b.type)||(a.date||'9').localeCompare(b.date||'9'));
+  if(!shown.length)list.append(el('li','Жазба табылмады.'));
+  for(const i of shown){
+    const law=i.type==='lawyer',open=i.type==='owed'||i.type==='owe';
+    const li=el('li','',i.type),top=el('div','','top'),acts=el('div','','acts');
+    const bad=!law&&isIn(i)?broken(who(i)):0;
+    top.append(el('b',i.name,bad>=2?'late':''));
+    if(!law)top.append(el('b',money(i.amount),isOut(i)?'out':'in'));
+    li.append(top);
+    if(!law)li.append(el('small',{got:'Түсті',owed:'Маған беруі керек',owe:'Мен беруім керек',paid:'Мен бердім'}[i.type]+', '+dmy(i.date)));
+    if(bad>=2)li.append(el('div','Уәдесін '+bad+' рет орындамаған','late'));
+    if(i.monthly&&!i.spawned)li.append(el('div','Ай сайын қайталанады'));
+    if(i.note)li.append(el('div',i.note));
+    if(i.phone)li.append(el('div',i.phone));
+    if(open&&paidSum(i))li.append(el('div','Берілді: '+money(paidSum(i))+', қалды: '+money(rest(i))));
+    if(open&&i.date&&i.date<today())li.append(el('div','Мерзімі өтіп кетті','late'));
+    if(open&&i.next)li.append(el('div','Келесі қоңырау: '+dmy(i.next),i.next<=today()?'late':''));
+    const calls=i.calls||(i.said?[{d:i.called,t:i.said}]:[]);
+    const log=[...(i.pays||[]).map(p=>({d:p.d,t:'төлем '+money(p.s)})),...calls.map(c=>c.p?{d:c.d,t:c.t+' (уәде: '+dmy(c.p)+')'}:c)].sort((a,b)=>(a.d||'').localeCompare(b.d||''));
+    if(log.length){const h=el('details','');h.append(el('summary','Тарихы ('+log.length+')'));for(const x of log)h.append(el('div',dmy(x.d)+': '+x.t));li.append(h)}
+    if(i.phone){const a=el('a','Қоңырау шалу','call');a.href='tel:'+i.phone.replace(/[^\d+]/g,'');acts.append(a)}
+    if(open){
+      btn(acts,i.type==='owed'?'Ақша берді':'Ақша бердім',()=>payForm(li,i));
+      btn(acts,'Сөйлестім',()=>talkForm(li,{...i,calls}));
+      if(dl)btn(acts,'Күнтізбеге қосу',()=>calendar(i));
+    }
+    if(i.type==='owed')btn(acts,'Хабарлама',()=>message(li,i));
+    btn(acts,'Түзету',()=>edit(i));
+    if(i.pays?.length){const u=btn(acts,'Соңғы төлемді қайтару',()=>{if(!u.dataset.sure){u.dataset.sure=1;u.textContent='Растау: қайтару';return}save(settle(i,i.pays.slice(0,-1)))})}
+    if(!law)btn(acts,'Осы адам бойынша',()=>{$('q').value=i.name;$('filter').value='all';render();tab('list')});
+    else{const d=btn(acts,'Өшіру',()=>{if(d.dataset.sure)remove(i.id);else{d.dataset.sure=1;d.textContent='Растау: өшіру'}})}
+    li.append(acts);list.append(li);
+  }
+}
+const fail=()=>{$('msg').textContent='Сақталмады. Интернетті тексеріп, қайта көріңіз.'};
+function local(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){fail()}}
+async function save(item){
+  try{
+    if(col){const{id,...data}=item;await col.doc(id).set(data)}
+    const k=items.findIndex(i=>i.id===item.id);
+    if(k<0)items.push(item);else items[k]=item;
+    if(!col)local();
+    render();return true;
+  }catch(e){fail();return false}
+}
+async function remove(id){
+  try{
+    if(col)await col.doc(id).delete();
+    items=items.filter(i=>i.id!==id);
+    if(!col)local();
+    render();
+  }catch(e){fail()}
+}
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const type=$('type').value,old=items.find(i=>i.id===editId),law=type==='lawyer';
+  let item={...(old||{id:'i'+Date.now()+Math.random().toString(36).slice(2,6),type}),name:$('name').value.trim(),phone:$('phone').value.trim(),amount:law?0:Number($('amount').value),date:$('date').value||(type==='got'?today():''),note:$('note').value.trim(),monthly:(type==='owed'||type==='owe'||!!old?.monthly)&&$('monthly').checked};
+  if(old&&old.date!==item.date)delete item.day;
+  if(item.monthly&&!item.date){$('msg').textContent='Ай сайынғы төлемге күнін көрсетіңіз.';return}
+  if(old?.pays){
+    if(item.amount<paidSum(old)){$('msg').textContent='Сома берілген ақшадан аз болмауы керек.';return}
+    item=settle(item,old.pays);
+  }
+  if(await save(item)){spawn();$('msg').textContent='';stopEdit();$('type').onchange();$('filter').value=law?type:'all';$('q').value='';render();tab('list')}
+};
+$('cancel').onclick=()=>{stopEdit();$('type').onchange();tab('list')};
+$('q').oninput=$('month').onchange=render;
+$('month').value=today().slice(0,7);
+$('type').onchange=()=>{
+  const law=$('type').value==='lawyer';
+  for(const x of [$('amount'),$('date'),document.querySelector('label[for=date]')])x.hidden=law;
+  $('amount').required=!law;
+  $('mrow').hidden=law||($('type').value==='got'&&!editId);
+  $('note').placeholder=law?'Мамандығы, мекенжайы':'Ескертпе (не үшін)';
+};
+$('filter').onchange=render;
+function ready(text){setTimeout(spawn);$('msg').textContent='';if(text)$('msg').append(el('small',text));$('add').disabled=false;render()}
+function useLocal(){try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}ready('Жазбалар тек осы құрылғыда сақталады.')}
+$('xls').onclick=async()=>{
+  const cell=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+  const names={owed:'Маған қарыз',owe:'Мен қарызбын',got:'Түсті',paid:'Мен бердім',lawyer:'Заңгер'};
+  const rows=[['Түрі','Аты','Телефон','Сома','Берілді','Қалды','Мерзімі','Ескертпе','Тарихы'],...items.map(i=>[names[i.type],i.name,i.phone,i.amount,paidSum(i),i.type==='lawyer'?0:rest(i),i.date,i.note,[...(i.pays||[]).map(x=>x.d+': төлем '+x.s),...(i.calls||[]).map(x=>x.d+': '+x.t)].join(' | ')])];
+  try{await dl.save({filename:'aqsha-esebi-'+today()+'.csv',data:'\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')})}
+  catch(e){if(e.code!=='declined')$('msg').textContent='Файл сақталмады. Қосымшаны браузерде ашып көріңіз.'}
+};
+(async()=>{
+  if(!window.claude){
+    dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.ics')?'text/calendar':'text/csv'}));a.download=filename;document.body.append(a);a.click();a.remove()}};
+    $('xls').hidden=false;
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+    navigator.storage?.persist?.();
+    return useLocal();
+  }
+  window.claude.use('downloads').then(d=>{dl=d;$('xls').hidden=!d;render()}).catch(()=>{});
+  const db=await window.claude.use('db'), user=await window.claude.use('user');
+  const uid=db&&user?await user.id():null;
+  if(!uid)return useLocal();
+  col=db.collection('data/users/'+uid);
+  col.onSnapshot(s=>{items=s.docs.map(d=>({...d.data(),id:d.id}));ready('')},()=>{$('msg').textContent='Жазбалар жүктелмеді. Бетті қайта ашыңыз.'});
+})().catch(useLocal);
+</script>
+</body>
+</html>
